@@ -1,4 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
+Console.WriteLine("CriticalCrust is starting...");
 
 [Index(nameof(Email), IsUnique = true)]
 public class Customer
@@ -10,7 +11,7 @@ public class Customer
     public string? City {get; set;}
     public string? Street {get; set;}
     public string? Building {get; set;}
-    public List<Order>? Orders {get; set;} = new();
+    public List<Order> Orders {get; set;} = new();
 }
 public class Order
 {
@@ -19,6 +20,7 @@ public class Order
     public Customer Customer {get; set;} = null!;
     public DateTimeOffset CreatedAt {get;set;}
     public string Status {get; set;} = null!; 
+    public List<ItemQuantity> Items {get; set;} = new();
 }
 [Index(nameof(Name), IsUnique = true)]
 public class Unit
@@ -42,7 +44,7 @@ public class Ingredient
     public Category Category {get; set;} = null!;
     public int UnitID {get; set;}
     public Unit Unit {get; set;} = null!;
-    public DateTimeOffset DeletedAt {get; set;}
+    public DateTimeOffset? DeletedAt {get; set;}
 }
 public class Recipe
 {
@@ -55,21 +57,34 @@ public class ItemQuantity
 {
     public int ID {get; set;}
     public int OrderID {get; set;}
+    public Order Order {get; set;} = null!;
     public int IngredientID {get; set;}
-    public int Quantity{get; set;}
+    public Ingredient Ingredient {get; set;} = null!;
+    public decimal Quantity{get; set;}
 }
 [Index(nameof(RecipeID), nameof(IngredientID), IsUnique = true)]
 public class RecipeItemQuantity
 {
     public int ID {get; set;}
     public int RecipeID {get; set;}
+    public Recipe Recipe {get; set;} = null!;
     public int IngredientID {get; set;}
-    public int Quantity{get; set;}
+    public Ingredient Ingredient {get; set;} = null!;
+    public decimal Quantity{get; set;}
 }
+[Index(nameof(Name), IsUnique = true)]
+public class Taste
+{
+    public int ID {get; set;}
+    public string Name {get; set;} = null!;
+}
+
 [Index(nameof(RecipeID), nameof(TasteID), IsUnique = true)]
 public class RecipeTaste
 {
     public int ID {get; set;}
     public int RecipeID {get; set;}
+    public Recipe Recipe {get; set;} = null!;
     public int TasteID {get; set;}
+    public Taste Taste {get; set;} = null!;
 }
