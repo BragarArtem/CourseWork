@@ -11,7 +11,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace CriticalCrust.Migrations
 {
     [DbContext(typeof(CrustContext))]
-    [Migration("20261209184100_InitialCreate")]
+    [Migration("20261210130225_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />
@@ -98,10 +98,12 @@ namespace CriticalCrust.Migrations
                         .HasColumnType("text");
 
                     b.Property<decimal>("PackSize")
-                        .HasColumnType("numeric");
+                        .HasPrecision(8, 3)
+                        .HasColumnType("numeric(8,3)");
 
                     b.Property<decimal>("Price")
-                        .HasColumnType("numeric");
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)");
 
                     b.Property<int>("UnitID")
                         .HasColumnType("integer");
@@ -200,7 +202,8 @@ namespace CriticalCrust.Migrations
                         .HasColumnType("integer");
 
                     b.Property<decimal>("Quantity")
-                        .HasColumnType("numeric");
+                        .HasPrecision(6, 3)
+                        .HasColumnType("numeric(6,3)");
 
                     b.Property<int>("RecipeID")
                         .HasColumnType("integer");

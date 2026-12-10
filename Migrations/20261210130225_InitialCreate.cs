@@ -137,8 +137,8 @@ namespace CriticalCrust.Migrations
                     ID = table.Column<int>(type: "integer", nullable: false)
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
                     Name = table.Column<string>(type: "text", nullable: false),
-                    Price = table.Column<decimal>(type: "numeric", nullable: false),
-                    PackSize = table.Column<decimal>(type: "numeric", nullable: false),
+                    Price = table.Column<decimal>(type: "numeric(10,2)", precision: 10, scale: 2, nullable: false),
+                    PackSize = table.Column<decimal>(type: "numeric(8,3)", precision: 8, scale: 3, nullable: false),
                     CategoryID = table.Column<int>(type: "integer", nullable: false),
                     UnitID = table.Column<int>(type: "integer", nullable: false),
                     DeletedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true)
@@ -195,7 +195,7 @@ namespace CriticalCrust.Migrations
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
                     RecipeID = table.Column<int>(type: "integer", nullable: false),
                     IngredientID = table.Column<int>(type: "integer", nullable: false),
-                    Quantity = table.Column<decimal>(type: "numeric", nullable: false)
+                    Quantity = table.Column<decimal>(type: "numeric(6,3)", precision: 6, scale: 3, nullable: false)
                 },
                 constraints: table =>
                 {

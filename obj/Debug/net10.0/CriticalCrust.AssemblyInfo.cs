@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("CriticalCrust")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+4322047f0a7e87f89c92255064cfd05970b8d5ed")]
 [assembly: System.Reflection.AssemblyProductAttribute("CriticalCrust")]
 [assembly: System.Reflection.AssemblyTitleAttribute("CriticalCrust")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

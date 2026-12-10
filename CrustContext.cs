@@ -1,3 +1,4 @@
+using Npgsql;
 using Microsoft.EntityFrameworkCore;
 public class CrustContext : DbContext
 {
@@ -13,6 +14,29 @@ public class CrustContext : DbContext
     public DbSet<RecipeTaste> RecipeTastes => Set<RecipeTaste>();
     protected override void OnConfiguring(DbContextOptionsBuilder options)
     {
-        options.UseNpgsql("Host=localhost;Port=5432;Database=crust;Username=postgres;Password=");
+        var builder = new NpgsqlConnectionStringBuilder
+        {
+            Host = "localhost",
+            Port = 5432,
+            Database = Environment.GetEnvironmentVariable("POSTGRES_DB"),
+            Username = Environment.GetEnvironmentVariable("POSTGRES_USER"),
+            Password = Environment.GetEnvironmentVariable("POSTGRES_PASSWORD")
+        };
+        string connectionString = builder.ConnectionString;
+        options.UseNpgsql(connectionString);
+    }
+    
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+        modelBuilder.Entity<Ingredient>()
+            .Property(ing => ing.PackSize)
+            .HasPrecision(8, 3);
+        modelBuilder.Entity<Ingredient>()
+            .Property(ing => ing.Price)
+            .HasPrecision(10, 2);
+        modelBuilder.Entity<RecipeItemQuantity>()
+            .Property(riq => riq.Quantity)
+            .HasPrecision(6, 3);
     }
 }
