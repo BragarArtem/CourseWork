@@ -19,7 +19,7 @@ public class Order
     public int CustomerID {get; set;}
     public Customer Customer {get; set;} = null!;
     public DateTimeOffset CreatedAt {get;set;}
-    public string Status {get; set;} = null!; 
+    public OrderStatus Status {get; set;}
     public List<ItemQuantity> Items {get; set;} = new();
 }
 [Index(nameof(Name), IsUnique = true)]
@@ -60,7 +60,7 @@ public class ItemQuantity
     public Order Order {get; set;} = null!;
     public int IngredientID {get; set;}
     public Ingredient Ingredient {get; set;} = null!;
-    public decimal Quantity{get; set;}
+    public int Quantity{get; set;}
 }
 [Index(nameof(RecipeID), nameof(IngredientID), IsUnique = true)]
 public class RecipeItemQuantity
@@ -87,4 +87,13 @@ public class RecipeTaste
     public Recipe Recipe {get; set;} = null!;
     public int TasteID {get; set;}
     public Taste Taste {get; set;} = null!;
+}
+public class OrderLineRequest
+{
+    public int IngredientID {get; set;}
+    public int Quantity{get; set;}
+}
+public class CreateOrderRequest
+{
+    public List<OrderLineRequest> Items {get; set;} = new();
 }

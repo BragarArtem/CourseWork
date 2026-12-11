@@ -38,5 +38,8 @@ public class CrustContext : DbContext
         modelBuilder.Entity<RecipeItemQuantity>()
             .Property(riq => riq.Quantity)
             .HasPrecision(6, 3);
+        modelBuilder.Entity<Order>()
+            .Property(o => o.Status)
+            .HasConversion<string>();
     }
 }
