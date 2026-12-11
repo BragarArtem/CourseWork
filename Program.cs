@@ -90,10 +90,11 @@ public class RecipeTaste
 }
 public class OrderLineRequest
 {
-    public int IngredientID {get; set;}
-    public int Quantity{get; set;}
+    public int IngredientID {get;set;}
+    public int Quantity {get;set;}
 }
 public class CreateOrderRequest
 {
-    public List<OrderLineRequest> Items {get; set;} = new();
+    public int CustomerID{get;set;}
+    public List<OrderLineRequest> Items {get;set;} = new();
 }

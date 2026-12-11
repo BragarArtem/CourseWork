@@ -1,0 +1,55 @@
+public class OrderService
+{
+    private readonly CrustContext _db;
+    public OrderService(CrustContext db)
+    {
+        _db = db;
+    }
+    public Order CreateOrder(CreateOrderRequest request)
+    {
+        if(request.Items.Count == 0)
+        {
+            throw new ArgumentException("Items must not be empty");
+        }
+        var seen = new HashSet<int>();
+        foreach(var line in request.Items)
+        {
+            if(line.Quantity <= 0)
+            {
+                throw new ArgumentException("Quantity must be greater than 0");
+            }
+            if (!seen.Add(line.IngredientID)) 
+            {
+                throw new ArgumentException("Ingredient is listed twice");
+            }
+        }
+        bool exists = _db.Customers.Any(c => c.ID == request.CustomerID);
+        if (!exists)
+        {
+            throw new ArgumentException("Customer does not exist");
+        }
+        List<int> ids = request.Items.Select(line => line.IngredientID).ToList();
+        var found = _db.Ingredients
+            .Where(i => ids.Contains(i.ID) && i.DeletedAt == null)
+            .ToList();
+        if(ids.Count != found.Count)
+        {
+            throw new ArgumentException($"{ids.Count - found.Count} Ingredients do not exist or are archived");
+        }
+        var order = new Order
+        {
+            CustomerID = request.CustomerID,
+            CreatedAt = DateTimeOffset.UtcNow,
+            Status = OrderStatus.Created
+        };
+        foreach(var line in request.Items)
+        {
+            var itemQuantity = new ItemQuantity
+            {
+                IngredientID = line.IngredientID,
+                Quantity = line.Quantity
+            };
+            order.Items.Add(itemQuantity);
+        }
+    }
+}
