@@ -21,6 +21,7 @@ public class Order
     public DateTimeOffset CreatedAt {get;set;}
     public OrderStatus Status {get; set;}
     public List<ItemQuantity> Items {get; set;} = new();
+    public decimal Total => Items.Sum(item => item.Quantity * item.Ingredient.Price);
 }
 [Index(nameof(Name), IsUnique = true)]
 public class Unit

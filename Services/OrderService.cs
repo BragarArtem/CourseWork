@@ -1,3 +1,5 @@
+using Microsoft.EntityFrameworkCore;
+
 public class OrderService
 {
     private readonly CrustContext _db;
@@ -51,5 +53,15 @@ public class OrderService
             };
             order.Items.Add(itemQuantity);
         }
+        using var tx = _db.Database.BeginTransaction();
+        _db.Orders.Add(order);
+        _db.SaveChanges();
+        tx.Commit();
+        var created = _db.Orders
+            .Include(o => o.Customer)
+            .Include(o => o.Items)
+                .ThenInclude(i => i.Ingredient)
+            .Single(o => o.ID == order.ID);
+        return created;
     }
 }
