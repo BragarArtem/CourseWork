@@ -44,5 +44,10 @@ public class CrustContext : DbContext
         modelBuilder.Entity<ItemQuantity>()
             .Property(iq => iq.UnitPrice)
             .HasPrecision(10, 2);
+        modelBuilder.Entity<ItemQuantity>()
+            .HasOne(iq => iq.Ingredient)
+            .WithMany()
+            .HasForeignKey(iq => iq.IngredientID)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }

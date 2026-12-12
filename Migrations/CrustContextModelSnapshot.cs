@@ -313,7 +313,7 @@ namespace CriticalCrust.Migrations
                     b.HasOne("Ingredient", "Ingredient")
                         .WithMany()
                         .HasForeignKey("IngredientID")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("Order", "Order")

@@ -98,4 +98,18 @@ public class OrderService
         }
         return loadedOrder;
     }
+    public void DeleteOrder(int orderID)
+    {
+        var selectedOrder = _db.Orders.SingleOrDefault(o => o.ID == orderID);
+        if(selectedOrder == null)
+        {
+            throw new ArgumentException("Order does not exist");
+        }
+        if(selectedOrder.Status != OrderStatus.Rejected)
+        {
+            throw new InvalidOperationException($"Order status must be {OrderStatus.Rejected}, now it is {selectedOrder.Status}");
+        }
+        _db.Orders.Remove(selectedOrder);
+        _db.SaveChanges();
+    }
 }
