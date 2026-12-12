@@ -112,4 +112,42 @@ public class OrderService
         _db.Orders.Remove(selectedOrder);
         _db.SaveChanges();
     }
+    public List<Order> GetCustomerOrders(int customerID, int pageNumber, int pageSize)
+    {
+        if(pageNumber <= 0)
+        {
+            throw new ArgumentException("PageID must be greater than 0");
+        }
+        if (pageSize <= 0)
+        {
+            throw new ArgumentException("Page size must be greater than 0");
+        }
+        return 
+        _db.Orders
+            .AsNoTracking()
+            .Where(o => o.CustomerID == customerID)
+            .OrderByDescending(o => o.CreatedAt)
+            .ThenBy(o => o.ID)
+            .Skip((pageNumber -1) * pageSize)
+            .Take(pageSize)
+            .ToList();
+    }
+    public List<Order> GetOrdersByStatus(OrderStatus status, DateTimeOffset from, DateTimeOffset to)
+    {
+        if(from > to)
+        {
+            throw new ArgumentException("Gap start time is greater than the end");
+        }
+        return _db.Orders
+        .AsNoTracking()
+        .Where
+        (
+            o => o.Status == status
+            && o.CreatedAt >= from
+            && o.CreatedAt < to
+        )
+        .OrderByDescending(o => o.CreatedAt)
+        .ThenBy(o => o.ID)
+        .ToList();
+    }
 }
