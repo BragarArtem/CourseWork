@@ -64,9 +64,13 @@ public class OrderService
             .Single(o => o.ID == order.ID);
         return created;
     }
-    public Order ChangeStatus(int orderID, OrderStatus newStatus)
+    public Order ChangeStatus(int orderID, OrderStatus newStatus, uint expectedVersion)
     {
-        var loadedOrder = _db.Orders.SingleOrDefault(o => o.ID == orderID);
+        var loadedOrder = _db.Orders
+        .Include(o => o.Items)
+            .ThenInclude(items => items.Ingredient)
+        .SingleOrDefault(o => o.ID == orderID);
+
         if(loadedOrder == null)
         {
             throw new ArgumentException("Order does not exist");
@@ -76,7 +80,22 @@ public class OrderService
             throw new InvalidOperationException($"can not move order from {loadedOrder.Status} to {newStatus}");
         }
         loadedOrder.Status = newStatus;
-        _db.SaveChanges();
+        _db.Entry(loadedOrder).Property(o => o.Version).OriginalValue = expectedVersion;
+        if(newStatus == OrderStatus.Paid)
+        {
+            foreach(var item in loadedOrder.Items)
+            {
+                item.UnitPrice = item.Ingredient.Price;
+            }
+        }
+        try
+        {
+            _db.SaveChanges();
+        }
+        catch(DbUpdateConcurrencyException)
+        {
+            throw new InvalidOperationException("Order status has been changed after it was read for the last time");
+        }
         return loadedOrder;
     }
 }

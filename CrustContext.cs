@@ -41,5 +41,8 @@ public class CrustContext : DbContext
         modelBuilder.Entity<Order>()
             .Property(o => o.Status)
             .HasConversion<string>();
+        modelBuilder.Entity<ItemQuantity>()
+            .Property(iq => iq.UnitPrice)
+            .HasPrecision(10, 2);
     }
 }

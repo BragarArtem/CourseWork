@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using System.ComponentModel.DataAnnotations;
+using Microsoft.EntityFrameworkCore;
 Console.WriteLine("CriticalCrust is starting...");
 
 [Index(nameof(Email), IsUnique = true)]
@@ -22,6 +23,8 @@ public class Order
     public OrderStatus Status {get; set;}
     public List<ItemQuantity> Items {get; set;} = new();
     public decimal Total => Items.Sum(item => item.Quantity * item.Ingredient.Price);
+    [Timestamp]
+    public uint Version {get; set;}
 }
 [Index(nameof(Name), IsUnique = true)]
 public class Unit
@@ -62,6 +65,7 @@ public class ItemQuantity
     public int IngredientID {get; set;}
     public Ingredient Ingredient {get; set;} = null!;
     public int Quantity{get; set;}
+    public decimal? UnitPrice{get;set;}
 }
 [Index(nameof(RecipeID), nameof(IngredientID), IsUnique = true)]
 public class RecipeItemQuantity
