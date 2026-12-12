@@ -64,4 +64,19 @@ public class OrderService
             .Single(o => o.ID == order.ID);
         return created;
     }
+    public Order ChangeStatus(int orderID, OrderStatus newStatus)
+    {
+        var loadedOrder = _db.Orders.SingleOrDefault(o => o.ID == orderID);
+        if(loadedOrder == null)
+        {
+            throw new ArgumentException("Order does not exist");
+        }
+        if(!OrderStatusRules.CanMove(loadedOrder.Status, newStatus))
+        {
+            throw new InvalidOperationException($"can not move order from {loadedOrder.Status} to {newStatus}");
+        }
+        loadedOrder.Status = newStatus;
+        _db.SaveChanges();
+        return loadedOrder;
+    }
 }
