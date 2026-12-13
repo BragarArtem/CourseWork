@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-Console.WriteLine("Base starting...");
 [Index(nameof(Name), IsUnique = true)]
 public class Category
 {
