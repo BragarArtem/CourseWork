@@ -42,7 +42,7 @@ dotnet tool install --global dotnet-ef --version 10.*
 1. Клонуйте репозиторій і перейдіть у гілку `develop`:
 
 ```powershell
-git clone <посилання на репозиторій>
+git clone https://github.com/BragarArtem/CourseWork
 cd CriticalCrust
 git checkout develop
 ```
