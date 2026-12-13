@@ -1,7 +1,16 @@
 using Npgsql;
 using Microsoft.EntityFrameworkCore;
+
 public class CrustContext : DbContext
 {
+    public CrustContext()
+    {
+    }
+
+    public CrustContext(DbContextOptions<CrustContext> options) : base(options)
+    {
+    }
+
     public DbSet<Customer> Customers => Set<Customer>();
     public DbSet<Order> Orders => Set<Order>();
     public DbSet<Unit> Units => Set<Unit>();
@@ -12,32 +21,45 @@ public class CrustContext : DbContext
     public DbSet<RecipeItemQuantity> RecipeItemQuantities => Set<RecipeItemQuantity>();
     public DbSet<Taste> Tastes => Set<Taste>();
     public DbSet<RecipeTaste> RecipeTastes => Set<RecipeTaste>();
+
     protected override void OnConfiguring(DbContextOptionsBuilder options)
     {
+        if (options.IsConfigured)
+        {
+            return;
+        }
+
         var builder = new NpgsqlConnectionStringBuilder
         {
-            Host = "localhost",
+            Host = Environment.GetEnvironmentVariable("POSTGRES_HOST") ?? "localhost",
             Port = 5432,
             Database = Environment.GetEnvironmentVariable("POSTGRES_DB"),
             Username = Environment.GetEnvironmentVariable("POSTGRES_USER"),
             Password = Environment.GetEnvironmentVariable("POSTGRES_PASSWORD")
         };
-        string connectionString = builder.ConnectionString;
-        options.UseNpgsql(connectionString);
+
+        options.UseNpgsql(builder.ConnectionString);
+
+        if (Environment.GetEnvironmentVariable("EF_LOG_SQL") == "true")
+        {
+            options.LogTo(Console.WriteLine, Microsoft.Extensions.Logging.LogLevel.Information);
+        }
     }
-    
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        // Підключення окремих конфігурацій сутностей (IEntityTypeConfiguration<T>)
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(CrustContext).Assembly);
+
+        // Існуючі конфігурації ролей A та B
         modelBuilder.Entity<Ingredient>()
             .Property(ing => ing.PackSize)
             .HasPrecision(8, 3);
         modelBuilder.Entity<Ingredient>()
             .Property(ing => ing.Price)
             .HasPrecision(10, 2);
-        modelBuilder.Entity<RecipeItemQuantity>()
-            .Property(riq => riq.Quantity)
-            .HasPrecision(6, 3);
         modelBuilder.Entity<Order>()
             .Property(o => o.Status)
             .HasConversion<string>();
