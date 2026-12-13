@@ -1,0 +1,8 @@
+**/bin/
+**/obj/
+.git
+.vs
+.vscode
+.env
+Dockerfile
+docker-compose.yml

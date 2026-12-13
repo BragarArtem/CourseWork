@@ -16,7 +16,7 @@ public class CrustContext : DbContext
     {
         var builder = new NpgsqlConnectionStringBuilder
         {
-            Host = "localhost",
+            Host = Environment.GetEnvironmentVariable("POSTGRES_HOST") ?? "localhost",
             Port = 5432,
             Database = Environment.GetEnvironmentVariable("POSTGRES_DB"),
             Username = Environment.GetEnvironmentVariable("POSTGRES_USER"),
