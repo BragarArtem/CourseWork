@@ -150,4 +150,12 @@ public class OrderService
         .ThenBy(o => o.ID)
         .ToList();
     }
+    public List<CustomerValueRow> GetCustomerValue()
+    {
+        string pathToSQL = Path.Combine(AppContext.BaseDirectory, "Sql", "CustomerValue.sql");
+        string sql = File.ReadAllText(pathToSQL);
+        return _db.Database
+            .SqlQueryRaw<CustomerValueRow>(sql)
+            .ToList();
+    }
 }
