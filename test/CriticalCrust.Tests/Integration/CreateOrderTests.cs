@@ -12,7 +12,7 @@ public class CreateOrderTests : IClassFixture<DbFixture>
         using var db = _fixture.CreateContext();
         db.Ingredients.Add(new Ingredient
         {
-            Name = "Борошно",
+            Name = "Борошно Хуторок",
             Price = 200,
             PackSize = 800,
             Category = new Category { Name = "Борошно" },
@@ -34,5 +34,32 @@ public class CreateOrderTests : IClassFixture<DbFixture>
         using var verifyDb = _fixture.CreateContext();
         Assert.Single(verifyDb.Orders);
         Assert.Single(verifyDb.ItemQuantities);
+    }
+    [Fact]
+    public void CreateOrder_UnknownCustomer_ThrowsArgumentException()
+    {
+        using var db = _fixture.CreateContext();
+        db.Ingredients.Add(new Ingredient
+        {
+            Name = "Цукор Повна чаша",
+            Price = 300,
+            PackSize = 1,
+            Category = new Category { Name = "Цукор" },
+            Unit = new Unit { Name = "Кілограм" }
+        });
+        db.SaveChanges();
+        var service = new OrderService(db);
+        var request = new CreateOrderRequest
+        {
+            CustomerID = 1,
+            Items = new List<OrderLineRequest>
+            {
+                new OrderLineRequest {IngredientID = 1, Quantity = 4}      
+            }
+        };
+        Assert.Throws<ArgumentException>(() => service.CreateOrder(request));
+        using var verifyDb = _fixture.CreateContext();
+        Assert.Empty(verifyDb.Orders);
+        Assert.Empty(verifyDb.ItemQuantities);
     }
 }
