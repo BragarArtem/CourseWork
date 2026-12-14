@@ -105,4 +105,23 @@ public class ChangeStatusTests : IClassFixture<DbFixture>
         Assert.Equal(OrderStatus.Paid, verifyDb.Orders.Single().Status);
         Assert.Equal(200m, verifyDb.ItemQuantities.Single().UnitPrice);
     }
+        [Fact]
+    public void ChangeStatus_AfterPaid_PriceChangeDoesNotAffectUnitPrice()
+    {
+        var order = CreateOrderWithOneLine();
+        using (var db = _fixture.CreateContext())
+        {
+            var service = new OrderService(db);
+            order = service.ChangeStatus(order.ID, OrderStatus.Processing, order.Version);
+            service.ChangeStatus(order.ID, OrderStatus.Paid, order.Version);
+        }
+        using (var priceDb = _fixture.CreateContext())
+        {
+            priceDb.Ingredients.Single().Price = 999;
+            priceDb.SaveChanges();
+        }
+
+        using var verifyDb = _fixture.CreateContext();
+        Assert.Equal(200m, verifyDb.ItemQuantities.Single().UnitPrice);
+    }
 }

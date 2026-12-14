@@ -2,9 +2,9 @@
 
 ## Опис
 
-Critical Crust - backend-додаток для обліку інгредієнтів і замовлень пекарні. У системі зберігаються клієнти, каталог інгредієнтів (з категоріями, одиницями виміру, ціною та розміром пачки), замовлення інгредієнтів цілими пачками, а також рецепти зі складом і смаковими характеристиками.
+Critical Crust — backend-додаток для обліку інгредієнтів і замовлень пекарні. У системі зберігаються клієнти, каталог інгредієнтів (з категоріями, одиницями виміру, ціною та розміром пачки), замовлення інгредієнтів цілими пачками, а також рецепти зі складом і смаковими характеристиками.
 
-Проєкт виконано як курсову роботу з баз даних: нормалізована схема PostgreSQL, транзакційні сценарії створення, зміни й видалення сутностей, прості та аналітичні SQL-запити, інтеграційні тести та запуск через Docker Compose.
+Проєкт виконано як курсову роботу з баз даних: нормалізована схема PostgreSQL (3НФ), транзакційні сценарії створення, зміни й видалення сутностей, прості та аналітичні SQL-запити, інтеграційні тести та запуск через Docker Compose.
 
 ## Команда
 
@@ -22,7 +22,7 @@ Critical Crust - backend-додаток для обліку інгредієнт
 - ORM: Entity Framework Core 10 (провайдер Npgsql), міграції code-first
 - База даних: PostgreSQL 17.5
 - Контейнеризація: Docker Compose (PostgreSQL, pgAdmin 4, контейнер додатка)
-- Фреймворк тестування: 
+- Фреймворк тестування: xUnit (інтеграційні тести працюють із реальною PostgreSQL)
 
 ## Налаштування
 
@@ -122,17 +122,41 @@ dotnet ef database update
 
 ## Запуск тестів
 
-> TODO: розділ заповнюється, коли з'явиться тестовий проєкт.
+Тестовий проєкт лежить у `test/CriticalCrust.Tests` і складається з двох частин:
+
+- `Unit/` — модульні тести без бази даних (правила переходів статусів);
+- `Integration/` — інтеграційні тести сценаріїв із реальною PostgreSQL.
+
+### Перед запуском
+
+1. Контейнер бази має працювати: `docker-compose up -d postgres`.
+2. У вікні PowerShell мають бути задані змінні `POSTGRES_USER` і `POSTGRES_PASSWORD` (див. розділ «Налаштування»). Змінну `POSTGRES_DB` тести підставляють самі: вони працюють в окремій базі `crust_test`, яку створюють і наповнюють міграціями автоматично. Робоча база `crust` не зачіпається.
+
+### Запустити всі тести
 
 ```powershell
-dotnet test
+dotnet test test/CriticalCrust.Tests
 ```
 
-Окремий тестовий файл:
+### Запустити окремий тестовий клас або файл
 
 ```powershell
-dotnet test --filter "FullyQualifiedName~<ІмяКласу>"
+dotnet test test/CriticalCrust.Tests --filter "FullyQualifiedName~CreateOrderTests"
 ```
+
+### Покриття коду
+
+```powershell
+dotnet test test/CriticalCrust.Tests --collect:"XPlat Code Coverage"
+dotnet tool install --global dotnet-reportgenerator-globaltool
+reportgenerator -reports:"test\CriticalCrust.Tests\TestResults\*\coverage.cobertura.xml" -targetdir:"coveragereport" -reporttypes:TextSummary -classfilters:"+OrderService;+OrderStatusRules"
+Get-Content coveragereport\Summary.txt
+```
+
+### Особливості
+
+- Тести виконуються послідовно (`DisableTestParallelization`), бо всі діляться однією тестовою базою. Перед кожним тестом `DbFixture.Reset()` очищає всі таблиці командою `TRUNCATE ... RESTART IDENTITY CASCADE`.
+- Явні транзакції в сервісах виключають відкат транзакції самого тесту, тому ізоляція досягається очищенням таблиць, а не відкатом.
 
 ## Структура проєкту
 
