@@ -71,5 +71,12 @@ public class CrustContext : DbContext
             .WithMany()
             .HasForeignKey(iq => iq.IngredientID)
             .OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<Order>()
+            .HasOne(o => o.Customer)
+            .WithMany(c => c.Orders)
+            .HasForeignKey(o => o.CustomerID)
+            .OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<ItemQuantity>()
+            .ToTable(o => o.HasCheckConstraint("CK_ItemQuantity_Positive", "\"Quantity\" > 0"));
     }
 }
