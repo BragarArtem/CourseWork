@@ -142,7 +142,10 @@ namespace CriticalCrust.Migrations
                     b.HasIndex("OrderID", "IngredientID")
                         .IsUnique();
 
-                    b.ToTable("ItemQuantities");
+                    b.ToTable("ItemQuantities", t =>
+                        {
+                            t.HasCheckConstraint("CK_ItemQuantity_Positive", "\"Quantity\" > 0");
+                        });
                 });
 
             modelBuilder.Entity("Order", b =>
@@ -332,7 +335,7 @@ namespace CriticalCrust.Migrations
                     b.HasOne("Customer", "Customer")
                         .WithMany("Orders")
                         .HasForeignKey("CustomerID")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Customer");

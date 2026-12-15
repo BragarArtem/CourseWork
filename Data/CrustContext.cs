@@ -16,7 +16,7 @@ public class CrustContext : DbContext
     {
         var builder = new NpgsqlConnectionStringBuilder
         {
-            Host = "localhost",
+            Host = Environment.GetEnvironmentVariable("POSTGRES_HOST") ?? "localhost",
             Port = 5432,
             Database = Environment.GetEnvironmentVariable("POSTGRES_DB"),
             Username = Environment.GetEnvironmentVariable("POSTGRES_USER"),
@@ -49,5 +49,12 @@ public class CrustContext : DbContext
             .WithMany()
             .HasForeignKey(iq => iq.IngredientID)
             .OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<Order>()
+            .HasOne(o => o.Customer)
+            .WithMany(c => c.Orders)
+            .HasForeignKey(o => o.CustomerID)
+            .OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<ItemQuantity>()
+            .ToTable(o => o.HasCheckConstraint("CK_ItemQuantity_Positive", "\"Quantity\" > 0"));
     }
 }
