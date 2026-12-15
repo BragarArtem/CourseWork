@@ -483,3 +483,5 @@ $RECYCLE.BIN/
 
 # coverage report
 coveragereport/
+# Test results
+TestResults/

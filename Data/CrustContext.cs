@@ -33,9 +33,9 @@ public class CrustContext : DbContext
         {
             Host = Environment.GetEnvironmentVariable("POSTGRES_HOST") ?? "localhost",
             Port = 5432,
-            Database = Environment.GetEnvironmentVariable("POSTGRES_DB"),
-            Username = Environment.GetEnvironmentVariable("POSTGRES_USER"),
-            Password = Environment.GetEnvironmentVariable("POSTGRES_PASSWORD")
+            Database = RequireEnv("POSTGRES_DB"),
+            Username = RequireEnv("POSTGRES_USER"),
+            Password = RequireEnv("POSTGRES_PASSWORD")
         };
 
         options.UseNpgsql(builder.ConnectionString);
@@ -44,6 +44,16 @@ public class CrustContext : DbContext
         {
             options.LogTo(Console.WriteLine, Microsoft.Extensions.Logging.LogLevel.Information);
         }
+    }
+        private static string RequireEnv(string name)
+    {
+        var value = Environment.GetEnvironmentVariable(name);
+        if (string.IsNullOrEmpty(value))
+        {
+            throw new InvalidOperationException(
+                $"Environment variable {name} is not set. Copy .env.example to .env and set the variables (see README).");
+        }
+        return value;
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

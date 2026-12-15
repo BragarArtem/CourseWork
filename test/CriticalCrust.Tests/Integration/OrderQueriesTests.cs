@@ -54,7 +54,7 @@ public class OrderQueriesTests : IClassFixture<DbFixture>
     [Theory]
     [InlineData(0, 10)]
     [InlineData(1, 0)]
-    public void GetCustomerOrders_InvalidPaging_ThrowsArgumentException(int page, int size)
+    public void GetCustomerOrders_InvalidPaging_ThrowsValidationException(int page, int size)
     {
         using var db = _fixture.CreateContext();
 
@@ -98,7 +98,7 @@ public class OrderQueriesTests : IClassFixture<DbFixture>
     }
 
     [Fact]
-    public void GetOrdersByStatus_ReversedRange_ThrowsArgumentException()
+    public void GetOrdersByStatus_ReversedRange_ThrowsValidationException()
     {
         using var db = _fixture.CreateContext();
         var from = DateTimeOffset.UtcNow;
