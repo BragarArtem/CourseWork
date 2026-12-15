@@ -73,6 +73,77 @@ public class IngredientService
             tx.Rollback();
             throw DbExceptionMapper.Map(ex, nameof(Ingredient));
         }
+        catch
+        {
+            tx.Rollback();
+            throw;
+        }
+    }
+
+    public (int OldId, int NewId) ReplaceIngredientUnit(int ingredientID, int newUnitID)
+    {
+        using var tx = _db.Database.BeginTransaction();
+
+        try
+        {
+            var ingredient = _db.Ingredients
+                .FromSql($"""
+                    SELECT *
+                    FROM "Ingredients"
+                    WHERE "ID" = {ingredientID}
+                    FOR UPDATE
+                    """)
+                .AsEnumerable()
+                .FirstOrDefault();
+
+            if (ingredient == null)
+            {
+                throw new NotFoundException("Ingredient", "Ingredient not found.");
+            }
+
+            if (ingredient.DeletedAt != null)
+            {
+                throw new ConflictException("Ingredient", "Ingredient is already archived.");
+            }
+
+            if (ingredient.UnitID == newUnitID)
+            {
+                throw new ValidationException(nameof(newUnitID), "New unit must differ from current unit.");
+            }
+
+            var newUnitExists = _db.Units.Any(u => u.ID == newUnitID);
+            if (!newUnitExists)
+            {
+                throw new NotFoundException("Unit", "Target unit not found.");
+            }
+
+            ingredient.DeletedAt = DateTimeOffset.UtcNow;
+
+            var replacement = new Ingredient
+            {
+                Name = ingredient.Name,
+                Price = ingredient.Price,
+                PackSize = ingredient.PackSize,
+                CategoryID = ingredient.CategoryID,
+                UnitID = newUnitID
+            };
+
+            _db.Ingredients.Add(replacement);
+            _db.SaveChanges();
+            tx.Commit();
+
+            return (ingredient.ID, replacement.ID);
+        }
+        catch (DbUpdateException ex)
+        {
+            tx.Rollback();
+            throw DbExceptionMapper.Map(ex, nameof(Ingredient));
+        }
+        catch
+        {
+            tx.Rollback();
+            throw;
+        }
     }
 
     private Category GetOrCreateCategory(string categoryName)

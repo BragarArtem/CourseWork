@@ -117,4 +117,39 @@ public class CreateIngredientTests : IClassFixture<DbFixture>
      );
         AssertNothingSaved();
     }
+    
+    [Fact]
+    public void CreateIngredient_DuplicateActiveName()
+    {
+
+        using var db = _fixture.CreateContext()
+        {
+            var service = new IngredientService(db);
+            service.CreateIngredient("Моцарела", 290m, 1000m, "Сири", "г");
+        }
+
+        using var db = _fixture.CreateContext()
+        {
+            var service = new IngredientService(db);
+
+            Assert.Throws<ConflictException>(() =>
+                service.CreateIngredient("Моцарела", 350m, 500m, "Сири", "г"));
+        }
+
+        using var verifyDb = _fixture.CreateContext();
+        var ingredient = Assert.Single(verifyDb.Ingredients);
+        Assert.Equal(290m, ingredient.Price);
+        Assert.Equal(1000m, ingredient.PackSize);
+        Assert.Null(ingredient.DeletedAt);
+    }
+
+    [Fact]
+    public void ReplaceIngredientUnit_ValidRequest_ArchivesOldAndCreatesNewWithBothIЧDs()
+    {
+        int oldIngredientId;
+        int newUnitId;
+
+        service.CreateIngredient(
+           
+    }
 }
