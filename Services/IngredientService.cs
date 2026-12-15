@@ -80,7 +80,7 @@ public class IngredientService
         }
     }
 
-    public (int OldId, int NewId) ReplaceIngredientUnit(int ingredientID, int newUnitID)
+    public (int OldID, int NewID) ReplaceIngredientUnit(int ingredientID, int newUnitID)
     {
         using var tx = _db.Database.BeginTransaction();
 
@@ -93,8 +93,10 @@ public class IngredientService
                     WHERE "ID" = {ingredientID}
                     FOR UPDATE
                     """)
+                .IgnoreQueryFilters()
                 .AsEnumerable()
                 .FirstOrDefault();
+                
 
             if (ingredient == null)
             {
@@ -195,6 +197,48 @@ public class IngredientService
             _db.Entry(newUnit).State = EntityState.Detached;
             return _db.Units
                 .First(u => u.Name.ToLower() == unitName.ToLower());
+        }
+    }
+    public void DeleteIngredient(int ingredientID)
+    {
+        using var tx = _db.Database.BeginTransaction();
+
+        try
+        {
+            var ingredient = _db.Ingredients
+                .FromSql($"""
+                    SELECT *
+                    FROM "Ingredients"
+                    WHERE "ID" = {ingredientID}
+                    FOR UPDATE
+                    """)
+                .IgnoreQueryFilters()
+                .AsEnumerable()
+                .FirstOrDefault();
+
+            if (ingredient == null)
+            {
+                throw new NotFoundException("Ingredient", "Ingredient not found.");
+            }
+
+            if (ingredient.DeletedAt != null)
+            {
+                throw new ConflictException("Ingredient", "Ingredient is already deleted.");
+            }
+
+            ingredient.DeletedAt = DateTimeOffset.UtcNow;
+            _db.SaveChanges();
+            tx.Commit();
+        }
+        catch (DbUpdateException ex)
+        {
+            tx.Rollback();
+            throw DbExceptionMapper.Map(ex, nameof(Ingredient));
+        }
+        catch
+        {
+            tx.Rollback();
+            throw;
         }
     }
 }

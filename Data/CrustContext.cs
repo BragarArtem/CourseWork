@@ -93,5 +93,7 @@ public class CrustContext : DbContext
         var allowedStatuses = string.Join(",", Enum.GetNames<OrderStatus>().Select(n => $"'{n}'"));
         modelBuilder.Entity<Order>()
             .ToTable(t => t.HasCheckConstraint("CK_Order_Status", $"\"Status\" IN ({allowedStatuses})"));
+        modelBuilder.Entity<Ingredient>()
+            .HasQueryFilter(i => i.DeletedAt == null);
     }
 }

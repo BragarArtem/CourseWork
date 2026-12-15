@@ -66,7 +66,9 @@ public class ReplaceIngredientUnitTests : IClassFixture<DbFixture>
         Assert.NotEqual(oldIngredientId, result.NewId);
 
         using var verifyDb = _fixture.CreateContext();
-        var oldIngredient = verifyDb.Ingredients.Single(i => i.ID == oldIngredientId);
+        var oldIngredient = verifyDb.Ingredients
+            .IgnoreQueryFilters()
+            .Single(i => i.ID == oldIngredientId);
         var newIngredient = verifyDb.Ingredients.Single(i => i.ID == result.NewId);
 
         Assert.NotNull(oldIngredient.DeletedAt);
@@ -111,7 +113,7 @@ public class ReplaceIngredientUnitTests : IClassFixture<DbFixture>
         }
 
         using var verifyDb = _fixture.CreateContext();
-        Assert.Single(verifyDb.Ingredients);
+        Assert.Single(verifyDb.Ingredients.IgnoreQueryFilters());
     }
 
     [Fact]
@@ -169,7 +171,11 @@ public class ReplaceIngredientUnitTests : IClassFixture<DbFixture>
         using var lockDb = _fixture.CreateContext();
         using var tx = lockDb.Database.BeginTransaction();
         lockDb.Database.ExecuteSql($"""
-            SELECT 1 FROM "Ingredients" WHERE "ID" = {ingredientId} FOR UPDATE
+            SELECT 
+            1 FROM 
+            "Ingredients" 
+            WHERE "ID" = {ingredientId} 
+            FOR UPDATE
             """);
 
         var secondCall = Task.Run(() =>
@@ -183,7 +189,10 @@ public class ReplaceIngredientUnitTests : IClassFixture<DbFixture>
         Assert.NotSame(secondCall, finished);
 
         lockDb.Database.ExecuteSql($"""
-            UPDATE "Ingredients" SET "DeletedAt" = now() WHERE "ID" = {ingredientId}
+            UPDATE 
+            "Ingredients" 
+            SET "DeletedAt" = now() 
+            WHERE "ID" = {ingredientId}
             """);
         tx.Commit();
 
