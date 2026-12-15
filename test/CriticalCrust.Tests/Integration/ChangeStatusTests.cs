@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 public class ChangeStatusTests : IClassFixture<DbFixture>
 {
     private readonly DbFixture _fixture;
@@ -105,7 +106,29 @@ public class ChangeStatusTests : IClassFixture<DbFixture>
         Assert.Equal(OrderStatus.Paid, verifyDb.Orders.Single().Status);
         Assert.Equal(200m, verifyDb.ItemQuantities.Single().UnitPrice);
     }
-        [Fact]
+    [Fact]
+    public void Order_Total_AfterPaid_IgnoresLaterPriceChange()
+    {
+        var order = CreateOrderWithOneLine();
+        using (var db = _fixture.CreateContext())
+        {
+            var service = new OrderService(db);
+            var processing = service.ChangeStatus(order.ID, OrderStatus.Processing, order.Version);
+            service.ChangeStatus(order.ID, OrderStatus.Paid, processing.Version);
+        }
+        using (var db = _fixture.CreateContext())
+        {
+            var ingredient = db.Ingredients.Single();
+            ingredient.Price = 999;
+            db.SaveChanges();
+        }
+        using var verifyDb = _fixture.CreateContext();
+        var loaded = verifyDb.Orders
+            .Include(o => o.Items).ThenInclude(i => i.Ingredient)
+            .Single();
+        Assert.Equal(loaded.Items.Single().Quantity * 200m, loaded.Total);
+    }
+    [Fact]
     public void ChangeStatus_AfterPaid_PriceChangeDoesNotAffectUnitPrice()
     {
         var order = CreateOrderWithOneLine();

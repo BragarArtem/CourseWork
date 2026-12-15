@@ -131,7 +131,7 @@ public class OrderService
         }
         
     }
-    public List<Order> GetCustomerOrders(int customerID, int pageNumber, int pageSize)
+    public List<Order> GetCustomerOrders(int customerID, int pageNumber, int pageSize, OrderStatus? status = null)
     {
         if(pageNumber <= 0)
         {
@@ -141,13 +141,36 @@ public class OrderService
         {
             throw new ValidationException("pageSize", "Page size must be greater than 0");
         }
-        return 
-        _db.Orders
+        var query = _db.Orders
+        .AsNoTracking()
+        .Where(o => o.CustomerID == customerID);
+        if(status != null)
+        {
+            query = query.Where(o => o.Status == status);
+        }
+        return query
+        .OrderByDescending(o => o.CreatedAt)
+        .ThenBy(o => o.ID)
+        .Skip((pageNumber - 1) * pageSize)
+        .Take(pageSize)
+        .ToList();
+    }
+    public List<Order> GetOrdersWithCustomer(int pageNumber, int pageSize)
+    {
+        if(pageNumber <= 0)
+        {
+            throw new ValidationException("pageNumber", "Page number must be grater than 0");
+        }
+        if(pageSize <= 0)
+        {
+            throw new ValidationException("pageSize", "Page size must be grater than 0");
+        }
+        return _db.Orders
             .AsNoTracking()
-            .Where(o => o.CustomerID == customerID)
+            .Include(o => o.Customer)
             .OrderByDescending(o => o.CreatedAt)
             .ThenBy(o => o.ID)
-            .Skip((pageNumber -1) * pageSize)
+            .Skip((pageNumber - 1) * pageSize)
             .Take(pageSize)
             .ToList();
     }
