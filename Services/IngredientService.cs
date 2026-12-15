@@ -34,7 +34,7 @@ public class IngredientService
 
         if (price < 0 )
         {
-            throw new ValidationException(nameof(price), "Price must not be lower than 0");
+            throw new ValidationException(nameof(price), "Price must not be lower than 0.");
         }
 
         if (packSize <= 0)
@@ -45,7 +45,9 @@ public class IngredientService
     
         name = name.Trim();
         categoryName = categoryName.Trim();
+        
         unitName = unitName.Trim();
+        using var tx = _db.Database.BeginTransaction();
 
         var category = _db.Categories
         .FirstOrDefault(c => c.Name.ToLower() == categoryName.ToLower())
@@ -63,10 +65,18 @@ public class IngredientService
             Category = category,
             Unit = unit
         };
-        
 
         _db.Ingredients.Add(ingredient);
-        _db.SaveChanges();
+        try
+        {
+            _db.SaveChanges();
+            tx.Commit();
+        }
+
+        catch (DbUpdateException ex)
+        {
+            throw DbExceptionMapper.Map(ex, nameof(Ingredient)); // DbExceptionMapper.Map - matching errors from Db
+        }
 
         return ingredient;
     }
