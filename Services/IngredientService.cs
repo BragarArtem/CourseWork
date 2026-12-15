@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 public class IngredientService
 {
@@ -10,18 +11,17 @@ public class IngredientService
     }
 
     public Ingredient CreateIngredient(
-    string name,
-    decimal price,
-    decimal packSize,
-    string categoryName,
-    string unitName)
-    { 
-
+        string name,
+        decimal price,
+        decimal packSize,
+        string categoryName,
+        string unitName)
+    {
         if (string.IsNullOrWhiteSpace(name))
         {
             throw new ValidationException(nameof(name), "Name of ingredient must not be empty.");
         }
-        
+
         if (string.IsNullOrWhiteSpace(categoryName))
         {
             throw new ValidationException(nameof(categoryName), "Category name must not be empty.");
@@ -32,7 +32,7 @@ public class IngredientService
             throw new ValidationException(nameof(unitName), "Unit name must not be empty.");
         }
 
-        if (price < 0 )
+        if (price < 0)
         {
             throw new ValidationException(nameof(price), "Price must not be lower than 0.");
         }
@@ -42,42 +42,88 @@ public class IngredientService
             throw new ValidationException(nameof(packSize), "Pack size must be greater than 0.");
         }
 
-    
         name = name.Trim();
         categoryName = categoryName.Trim();
-        
         unitName = unitName.Trim();
+
         using var tx = _db.Database.BeginTransaction();
 
-        var category = _db.Categories
-        .FirstOrDefault(c => c.Name.ToLower() == categoryName.ToLower())
-        ?? new Category { Name = categoryName };
-
-        var unit = _db.Units
-        .FirstOrDefault(u => u.Name.ToLower() == unitName.ToLower())
-        ?? new Unit { Name = unitName };
-
-        var ingredient = new Ingredient
+        try
         {
-            Name = name,
-            Price = price,
-            PackSize = packSize,
-            Category = category,
-            Unit = unit
-        };
+            var category = GetOrCreateCategory(categoryName);
+            var unit = GetOrCreateUnit(unitName);
 
-        _db.Ingredients.Add(ingredient);
+            var ingredient = new Ingredient
+            {
+                Name = name,
+                Price = price,
+                PackSize = packSize,
+                Category = category,
+                Unit = unit
+            };
+
+            _db.Ingredients.Add(ingredient);
+            _db.SaveChanges();
+            tx.Commit();
+
+            return ingredient;
+        }
+        catch (DbUpdateException ex)
+        {
+            tx.Rollback();
+            throw DbExceptionMapper.Map(ex, nameof(Ingredient));
+        }
+    }
+
+    private Category GetOrCreateCategory(string categoryName)
+    {
+        var existing = _db.Categories
+            .FirstOrDefault(c => c.Name.ToLower() == categoryName.ToLower());
+
+        if (existing != null)
+        {
+            return existing;
+        }
+
+        var newCategory = new Category { Name = categoryName };
+        _db.Categories.Add(newCategory);
+
         try
         {
             _db.SaveChanges();
-            tx.Commit();
+            return newCategory;
         }
-
-        catch (DbUpdateException ex)
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: "23505" })
         {
-            throw DbExceptionMapper.Map(ex, nameof(Ingredient)); // DbExceptionMapper.Map - matching errors from Db
+            _db.Entry(newCategory).State = EntityState.Detached;
+            return _db.Categories
+                .First(c => c.Name.ToLower() == categoryName.ToLower());
+        }
+    }
+
+    private Unit GetOrCreateUnit(string unitName)
+    {
+        var existing = _db.Units
+            .FirstOrDefault(u => u.Name.ToLower() == unitName.ToLower());
+
+        if (existing != null)
+        {
+            return existing;
         }
 
-        return ingredient;
+        var newUnit = new Unit { Name = unitName };
+        _db.Units.Add(newUnit);
+
+        try
+        {
+            _db.SaveChanges();
+            return newUnit;
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: "23505" })
+        {
+            _db.Entry(newUnit).State = EntityState.Detached;
+            return _db.Units
+                .First(u => u.Name.ToLower() == unitName.ToLower());
+        }
     }
 }

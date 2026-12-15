@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 public class ChangeStatusTests : IClassFixture<DbFixture>
 {
     private readonly DbFixture _fixture;
@@ -54,7 +55,7 @@ public class ChangeStatusTests : IClassFixture<DbFixture>
         using var db = _fixture.CreateContext();
         var service = new OrderService(db);
 
-        Assert.Throws<InvalidOperationException>(
+        Assert.Throws<ConflictException>(
             () => service.ChangeStatus(order.ID, OrderStatus.Delivered, order.Version));
 
         using var verifyDb = _fixture.CreateContext();
@@ -62,12 +63,12 @@ public class ChangeStatusTests : IClassFixture<DbFixture>
     }
 
     [Fact]
-    public void ChangeStatus_UnknownOrder_ThrowsArgumentException()
+    public void ChangeStatus_UnknownOrder_ThrowsNotFoundException()
     {
         using var db = _fixture.CreateContext();
         var service = new OrderService(db);
 
-        Assert.Throws<ArgumentException>(
+        Assert.Throws<NotFoundException>(
             () => service.ChangeStatus(999, OrderStatus.Processing, 0));
     }
 
@@ -83,10 +84,10 @@ public class ChangeStatusTests : IClassFixture<DbFixture>
         }
 
         using var secondDb = _fixture.CreateContext();
-        var ex = Assert.Throws<InvalidOperationException>(
+        var ex = Assert.Throws<ConflictException>(
             () => new OrderService(secondDb).ChangeStatus(order.ID, OrderStatus.Rejected, staleVersion));
 
-        Assert.Contains("changed", ex.Message);
+        Assert.Contains("Order", ex.EntityName);
         using var verifyDb = _fixture.CreateContext();
         Assert.Equal(OrderStatus.Processing, verifyDb.Orders.Single().Status);
     }
@@ -105,7 +106,29 @@ public class ChangeStatusTests : IClassFixture<DbFixture>
         Assert.Equal(OrderStatus.Paid, verifyDb.Orders.Single().Status);
         Assert.Equal(200m, verifyDb.ItemQuantities.Single().UnitPrice);
     }
-        [Fact]
+    [Fact]
+    public void Order_Total_AfterPaid_IgnoresLaterPriceChange()
+    {
+        var order = CreateOrderWithOneLine();
+        using (var db = _fixture.CreateContext())
+        {
+            var service = new OrderService(db);
+            var processing = service.ChangeStatus(order.ID, OrderStatus.Processing, order.Version);
+            service.ChangeStatus(order.ID, OrderStatus.Paid, processing.Version);
+        }
+        using (var db = _fixture.CreateContext())
+        {
+            var ingredient = db.Ingredients.Single();
+            ingredient.Price = 999;
+            db.SaveChanges();
+        }
+        using var verifyDb = _fixture.CreateContext();
+        var loaded = verifyDb.Orders
+            .Include(o => o.Items).ThenInclude(i => i.Ingredient)
+            .Single();
+        Assert.Equal(loaded.Items.Single().Quantity * 200m, loaded.Total);
+    }
+    [Fact]
     public void ChangeStatus_AfterPaid_PriceChangeDoesNotAffectUnitPrice()
     {
         var order = CreateOrderWithOneLine();

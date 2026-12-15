@@ -1,7 +1,16 @@
 using Npgsql;
 using Microsoft.EntityFrameworkCore;
+
 public class CrustContext : DbContext
 {
+    public CrustContext()
+    {
+    }
+
+    public CrustContext(DbContextOptions<CrustContext> options) : base(options)
+    {
+    }
+
     public DbSet<Customer> Customers => Set<Customer>();
     public DbSet<Order> Orders => Set<Order>();
     public DbSet<Unit> Units => Set<Unit>();
@@ -12,8 +21,14 @@ public class CrustContext : DbContext
     public DbSet<RecipeItemQuantity> RecipeItemQuantities => Set<RecipeItemQuantity>();
     public DbSet<Taste> Tastes => Set<Taste>();
     public DbSet<RecipeTaste> RecipeTastes => Set<RecipeTaste>();
+
     protected override void OnConfiguring(DbContextOptionsBuilder options)
     {
+        if (options.IsConfigured)
+        {
+            return;
+        }
+
         var builder = new NpgsqlConnectionStringBuilder
         {
             Host = Environment.GetEnvironmentVariable("POSTGRES_HOST") ?? "localhost",
@@ -22,13 +37,21 @@ public class CrustContext : DbContext
             Username = Environment.GetEnvironmentVariable("POSTGRES_USER"),
             Password = Environment.GetEnvironmentVariable("POSTGRES_PASSWORD")
         };
-        string connectionString = builder.ConnectionString;
-        options.UseNpgsql(connectionString);
+
+        options.UseNpgsql(builder.ConnectionString);
+
+        if (Environment.GetEnvironmentVariable("EF_LOG_SQL") == "true")
+        {
+            options.LogTo(Console.WriteLine, Microsoft.Extensions.Logging.LogLevel.Information);
+        }
     }
-    
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(CrustContext).Assembly);
+
         modelBuilder.Entity<Ingredient>()
             .HasIndex(ing => ing.CategoryID)
             .HasFilter("\"DeletedAt\" IS NULL");
@@ -42,9 +65,6 @@ public class CrustContext : DbContext
         modelBuilder.Entity<Ingredient>()
             .Property(ing => ing.Price)
             .HasPrecision(10, 2);
-        modelBuilder.Entity<RecipeItemQuantity>()
-            .Property(riq => riq.Quantity)
-            .HasPrecision(6, 3);
         modelBuilder.Entity<Order>()
             .Property(o => o.Status)
             .HasConversion<string>();
@@ -67,5 +87,11 @@ public class CrustContext : DbContext
             .ToTable(t => t.HasCheckConstraint("CK_Ingredient_Price_NonNegative", "\"Price\" >= 0"));
         modelBuilder.Entity<Ingredient>()
             .ToTable(p => p.HasCheckConstraint("CK_Ingredient_PackSize_Positive", "\"PackSize\" > 0"));
+        modelBuilder.Entity<Order>()
+            .HasIndex(o => new { o.CustomerID, o.CreatedAt })
+            .HasDatabaseName("IX_Orders_CustomerID_CreatedAt");
+        var allowedStatuses = string.Join(",", Enum.GetNames<OrderStatus>().Select(n => $"'{n}'"));
+        modelBuilder.Entity<Order>()
+            .ToTable(t => t.HasCheckConstraint("CK_Order_Status", $"\"Status\" IN ({allowedStatuses})"));
     }
 }

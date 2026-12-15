@@ -25,7 +25,7 @@ public class CreateOrderTests : IClassFixture<DbFixture>
     }
 
     [Fact]
-    public void CreateOrder_UnknownCustomer_ThrowsArgumentException()
+    public void CreateOrder_UnknownCustomer_ThrowsNotFound()
     {
         using (var setupDb = _fixture.CreateContext())
         {
@@ -43,7 +43,7 @@ public class CreateOrderTests : IClassFixture<DbFixture>
         var service = new OrderService(db);
         var request = BuildRequest(new OrderLineRequest { IngredientID = 1, Quantity = 4 });
 
-        Assert.Throws<ArgumentException>(() => service.CreateOrder(request));
+        Assert.Throws<NotFoundException>(() => service.CreateOrder(request));
 
         AssertNothingSaved();
     }
@@ -76,33 +76,33 @@ public class CreateOrderTests : IClassFixture<DbFixture>
         [Theory]
     [InlineData(0)]
     [InlineData(-1)]
-    public void CreateOrder_NonPositiveQuantity_ThrowsArgumentException(int quantity)
+    public void CreateOrder_NonPositiveQuantity_ThrowsValidationException(int quantity)
     {
         SeedCustomerAndIngredient();
         using var db = _fixture.CreateContext();
         var service = new OrderService(db);
         var request = BuildRequest(new OrderLineRequest { IngredientID = 1, Quantity = quantity });
 
-        Assert.Throws<ArgumentException>(() => service.CreateOrder(request));
+        Assert.Throws<ValidationException>(() => service.CreateOrder(request));
 
         AssertNothingSaved();
     }
 
     [Fact]
-    public void CreateOrder_EmptyItems_ThrowsArgumentException()
+    public void CreateOrder_EmptyItems_ThrowsValidationException()
     {
         SeedCustomerAndIngredient();
         using var db = _fixture.CreateContext();
         var service = new OrderService(db);
         var request = BuildRequest();
 
-        Assert.Throws<ArgumentException>(() => service.CreateOrder(request));
+        Assert.Throws<ValidationException>(() => service.CreateOrder(request));
 
         AssertNothingSaved();
     }
 
     [Fact]
-    public void CreateOrder_DuplicateIngredient_ThrowsArgumentException()
+    public void CreateOrder_DuplicateIngredient_ThrowsValidationException()
     {
         SeedCustomerAndIngredient();
         using var db = _fixture.CreateContext();
@@ -111,26 +111,26 @@ public class CreateOrderTests : IClassFixture<DbFixture>
             new OrderLineRequest { IngredientID = 1, Quantity = 1 },
             new OrderLineRequest { IngredientID = 1, Quantity = 2 });
 
-        Assert.Throws<ArgumentException>(() => service.CreateOrder(request));
+        Assert.Throws<ValidationException>(() => service.CreateOrder(request));
 
         AssertNothingSaved();
     }
 
     [Fact]
-    public void CreateOrder_UnknownIngredient_ThrowsArgumentException()
+    public void CreateOrder_UnknownIngredient_ThrowsValidationException()
     {
         SeedCustomerAndIngredient();
         using var db = _fixture.CreateContext();
         var service = new OrderService(db);
         var request = BuildRequest(new OrderLineRequest { IngredientID = 999, Quantity = 1 });
 
-        Assert.Throws<ArgumentException>(() => service.CreateOrder(request));
+        Assert.Throws<ValidationException>(() => service.CreateOrder(request));
 
         AssertNothingSaved();
     }
 
     [Fact]
-    public void CreateOrder_ArchivedIngredient_ThrowsArgumentException()
+    public void CreateOrder_ArchivedIngredient_ThrowsValidationException()
     {
         SeedCustomerAndIngredient();
         using (var setupDb = _fixture.CreateContext())
@@ -143,7 +143,7 @@ public class CreateOrderTests : IClassFixture<DbFixture>
         var service = new OrderService(db);
         var request = BuildRequest(new OrderLineRequest { IngredientID = 1, Quantity = 1 });
 
-        Assert.Throws<ArgumentException>(() => service.CreateOrder(request));
+        Assert.Throws<ValidationException>(() => service.CreateOrder(request));
 
         AssertNothingSaved();
     }
