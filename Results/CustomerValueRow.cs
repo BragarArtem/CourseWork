@@ -7,5 +7,6 @@ public class CustomerValueRow
     public DateTimeOffset FirstOrder {get;set;}
     public DateTimeOffset LastOrder {get;set;}
     public decimal AverageOrderValue {get;set;}
+    public long Rank {get;set;}
     public string CustomerTier {get;set;} = null!;
 }

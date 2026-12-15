@@ -43,7 +43,7 @@ dotnet tool install --global dotnet-ef --version 10.*
 
 ```powershell
 git clone https://github.com/BragarArtem/CourseWork
-cd CriticalCrust
+cd СourseWork
 git checkout develop
 ```
 

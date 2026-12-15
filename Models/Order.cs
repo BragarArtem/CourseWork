@@ -7,7 +7,7 @@ public class Order
     public DateTimeOffset CreatedAt {get;set;}
     public OrderStatus Status {get; set;}
     public List<ItemQuantity> Items {get; set;} = new();
-    public decimal Total => Items.Sum(item => item.Quantity * item.Ingredient.Price);
+    public decimal Total => Items.Sum(item => item.Quantity * item.UnitPrice ?? item.Ingredient.Price);
     [Timestamp]
     public uint Version {get; set;}
 }

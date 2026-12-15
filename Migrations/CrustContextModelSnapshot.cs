@@ -107,11 +107,21 @@ namespace CriticalCrust.Migrations
 
                     b.HasKey("ID");
 
-                    b.HasIndex("CategoryID");
+                    b.HasIndex("CategoryID")
+                        .HasFilter("\"DeletedAt\" IS NULL");
+
+                    b.HasIndex("Name")
+                        .IsUnique()
+                        .HasFilter("\"DeletedAt\" IS NULL");
 
                     b.HasIndex("UnitID");
 
-                    b.ToTable("Ingredients");
+                    b.ToTable("Ingredients", t =>
+                        {
+                            t.HasCheckConstraint("CK_Ingredient_PackSize_Positive", "\"PackSize\" > 0");
+
+                            t.HasCheckConstraint("CK_Ingredient_Price_NonNegative", "\"Price\" >= 0");
+                        });
                 });
 
             modelBuilder.Entity("ItemQuantity", b =>
@@ -174,9 +184,13 @@ namespace CriticalCrust.Migrations
 
                     b.HasKey("ID");
 
-                    b.HasIndex("CustomerID");
+                    b.HasIndex("CustomerID", "CreatedAt")
+                        .HasDatabaseName("IX_Orders_CustomerID_CreatedAt");
 
-                    b.ToTable("Orders");
+                    b.ToTable("Orders", t =>
+                        {
+                            t.HasCheckConstraint("CK_Order_Status", "\"Status\" IN ('Created','Processing','Paid','Shipped','Delivered','Rejected')");
+                        });
                 });
 
             modelBuilder.Entity("Recipe", b =>
@@ -188,12 +202,16 @@ namespace CriticalCrust.Migrations
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("ID"));
 
                     b.Property<string>("Description")
-                        .IsRequired()
                         .HasColumnType("text");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<int>("Version")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1);
 
                     b.HasKey("ID");
 
@@ -225,7 +243,10 @@ namespace CriticalCrust.Migrations
                     b.HasIndex("RecipeID", "IngredientID")
                         .IsUnique();
 
-                    b.ToTable("RecipeItemQuantities");
+                    b.ToTable("RecipeItemQuantities", t =>
+                        {
+                            t.HasCheckConstraint("CK_RecipeItemQuantities_Quantity_Positive", "\"Quantity\" > 0");
+                        });
                 });
 
             modelBuilder.Entity("RecipeTaste", b =>
@@ -346,11 +367,11 @@ namespace CriticalCrust.Migrations
                     b.HasOne("Ingredient", "Ingredient")
                         .WithMany()
                         .HasForeignKey("IngredientID")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("Recipe", "Recipe")
-                        .WithMany()
+                        .WithMany("Items")
                         .HasForeignKey("RecipeID")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -363,7 +384,7 @@ namespace CriticalCrust.Migrations
             modelBuilder.Entity("RecipeTaste", b =>
                 {
                     b.HasOne("Recipe", "Recipe")
-                        .WithMany()
+                        .WithMany("RecipeTastes")
                         .HasForeignKey("RecipeID")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -371,7 +392,7 @@ namespace CriticalCrust.Migrations
                     b.HasOne("Taste", "Taste")
                         .WithMany()
                         .HasForeignKey("TasteID")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Recipe");
@@ -387,6 +408,13 @@ namespace CriticalCrust.Migrations
             modelBuilder.Entity("Order", b =>
                 {
                     b.Navigation("Items");
+                });
+
+            modelBuilder.Entity("Recipe", b =>
+                {
+                    b.Navigation("Items");
+
+                    b.Navigation("RecipeTastes");
                 });
 #pragma warning restore 612, 618
         }
