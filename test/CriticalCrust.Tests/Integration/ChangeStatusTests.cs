@@ -54,7 +54,7 @@ public class ChangeStatusTests : IClassFixture<DbFixture>
         using var db = _fixture.CreateContext();
         var service = new OrderService(db);
 
-        Assert.Throws<InvalidOperationException>(
+        Assert.Throws<ConflictException>(
             () => service.ChangeStatus(order.ID, OrderStatus.Delivered, order.Version));
 
         using var verifyDb = _fixture.CreateContext();
@@ -62,12 +62,12 @@ public class ChangeStatusTests : IClassFixture<DbFixture>
     }
 
     [Fact]
-    public void ChangeStatus_UnknownOrder_ThrowsArgumentException()
+    public void ChangeStatus_UnknownOrder_ThrowsNotFoundException()
     {
         using var db = _fixture.CreateContext();
         var service = new OrderService(db);
 
-        Assert.Throws<ArgumentException>(
+        Assert.Throws<NotFoundException>(
             () => service.ChangeStatus(999, OrderStatus.Processing, 0));
     }
 
@@ -83,10 +83,10 @@ public class ChangeStatusTests : IClassFixture<DbFixture>
         }
 
         using var secondDb = _fixture.CreateContext();
-        var ex = Assert.Throws<InvalidOperationException>(
+        var ex = Assert.Throws<ConflictException>(
             () => new OrderService(secondDb).ChangeStatus(order.ID, OrderStatus.Rejected, staleVersion));
 
-        Assert.Contains("changed", ex.Message);
+        Assert.Contains("Order", ex.EntityName);
         using var verifyDb = _fixture.CreateContext();
         Assert.Equal(OrderStatus.Processing, verifyDb.Orders.Single().Status);
     }

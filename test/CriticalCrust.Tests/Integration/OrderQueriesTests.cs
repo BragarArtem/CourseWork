@@ -58,7 +58,7 @@ public class OrderQueriesTests : IClassFixture<DbFixture>
     {
         using var db = _fixture.CreateContext();
 
-        Assert.Throws<ArgumentException>(() => new OrderService(db).GetCustomerOrders(1, page, size));
+        Assert.Throws<ValidationException>(() => new OrderService(db).GetCustomerOrders(1, page, size));
     }
 
     [Fact]
@@ -104,6 +104,6 @@ public class OrderQueriesTests : IClassFixture<DbFixture>
         var from = DateTimeOffset.UtcNow;
         var to = from.AddHours(-1);
 
-        Assert.Throws<ArgumentException>(() => new OrderService(db).GetOrdersByStatus(OrderStatus.Created, from, to));
+        Assert.Throws<ValidationException>(() => new OrderService(db).GetOrdersByStatus(OrderStatus.Created, from, to));
     }
 }

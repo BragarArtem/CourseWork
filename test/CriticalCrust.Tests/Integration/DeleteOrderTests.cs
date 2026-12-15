@@ -42,7 +42,7 @@ public class DeleteOrderTests : IClassFixture<DbFixture>
         var order = CreateOrder();
         using var db = _fixture.CreateContext();
 
-        Assert.Throws<InvalidOperationException>(() => new OrderService(db).DeleteOrder(order.ID));
+        Assert.Throws<ConflictException>(() => new OrderService(db).DeleteOrder(order.ID));
 
         using var verifyDb = _fixture.CreateContext();
         Assert.Single(verifyDb.Orders);
@@ -54,6 +54,6 @@ public class DeleteOrderTests : IClassFixture<DbFixture>
     {
         using var db = _fixture.CreateContext();
 
-        Assert.ThrowsAny<Exception>(() => new OrderService(db).DeleteOrder(999));
+        Assert.ThrowsAny<NotFoundException>(() => new OrderService(db).DeleteOrder(999));
     }
 }
