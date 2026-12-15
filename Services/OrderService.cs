@@ -65,6 +65,7 @@ public class OrderService
             throw DbExceptionMapper.Map(ex, "Order");
         }
         var created = _db.Orders
+            .IgnoreQueryFilters()
             .Include(o => o.Customer)
             .Include(o => o.Items)
                 .ThenInclude(i => i.Ingredient)
@@ -74,6 +75,7 @@ public class OrderService
     public Order ChangeStatus(int orderID, OrderStatus newStatus, uint expectedVersion)
     {
         var loadedOrder = _db.Orders
+        .IgnoreQueryFilters()
         .Include(o => o.Items)
             .ThenInclude(items => items.Ingredient)
         .SingleOrDefault(o => o.ID == orderID);
