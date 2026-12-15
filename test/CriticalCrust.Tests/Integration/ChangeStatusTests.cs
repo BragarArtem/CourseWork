@@ -147,4 +147,55 @@ public class ChangeStatusTests : IClassFixture<DbFixture>
         using var verifyDb = _fixture.CreateContext();
         Assert.Equal(200m, verifyDb.ItemQuantities.Single().UnitPrice);
     }
+    [Fact]
+    public void ChangeStatus_ToPaid_ArchivedIngredient_StillFixesAllUnitPrices()
+    {
+        int orderId;
+        uint version;
+        using (var db = _fixture.CreateContext())
+        {
+            TestData.SeedCustomerAndIngredient(db);
+            db.Ingredients.Add(new Ingredient
+            {
+                Name = "Цукор",
+                Price = 50,
+                PackSize = 500,
+                CategoryID = 1,
+                UnitID = 1
+            });
+            db.SaveChanges();
+
+            var order = new OrderService(db).CreateOrder(new CreateOrderRequest
+            {
+                CustomerID = 1,
+                Items = new List<OrderLineRequest>
+                {
+                    new OrderLineRequest { IngredientID = 1, Quantity = 1 },
+                    new OrderLineRequest { IngredientID = 2, Quantity = 2 }
+                }
+            });
+            orderId = order.ID;
+            version = new OrderService(db)
+                .ChangeStatus(order.ID, OrderStatus.Processing, order.Version).Version;
+        }
+
+        using (var archiveDb = _fixture.CreateContext())
+        {
+            var sugar = archiveDb.Ingredients.IgnoreQueryFilters().Single(i => i.ID == 2);
+            sugar.DeletedAt = DateTimeOffset.UtcNow;
+            archiveDb.SaveChanges();
+        }
+
+        using (var db = _fixture.CreateContext())
+        {
+            new OrderService(db).ChangeStatus(orderId, OrderStatus.Paid, version);
+        }
+
+        using var verifyDb = _fixture.CreateContext();
+        var prices = verifyDb.ItemQuantities
+            .OrderBy(i => i.IngredientID)
+            .Select(i => i.UnitPrice)
+            .ToList();
+        Assert.Equal(new decimal?[] { 200m, 50m }, prices);
+    }
 }
