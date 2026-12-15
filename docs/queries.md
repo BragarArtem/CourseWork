@@ -77,38 +77,35 @@ ORDER BY "TotalSpent" DESC
 
 ### SQL (`Sql/RecipeCostAnalytics.sql`)
 ```sql
--- Аналітичний запит C5: собівартість рецептів і рейтинг у межах кожного смаку.
--- Примітка: сирий SQL не застосовує глобальний фільтр EF Core, тому архівовані
--- інгредієнти враховуються (коректно для історичної собівартості рецепта).
--- Обмеження: розрахунок виконується за поточною ціною інгредієнта, а не історичною.
-WITH recipe_costs AS (
-    SELECT
-        r."ID" AS "RecipeID",
-        r."Name" AS "RecipeName",
-        ROUND(SUM((riq."Quantity" / i."PackSize") * i."Price"), 2) AS "TotalCost"
-    FROM "Recipes" r
-    JOIN "RecipeItemQuantities" riq ON riq."RecipeID" = r."ID"
-    JOIN "Ingredients" i ON i."ID" = riq."IngredientID"
-    GROUP BY r."ID", r."Name"
-    HAVING SUM((riq."Quantity" / i."PackSize") * i."Price") > 0
+WITH customer_stats AS(
+	SELECT c."ID", c."Name", 
+		COUNT(DISTINCT o."ID") AS "OrderCount",
+		SUM(iq."Quantity" * iq."UnitPrice") AS "TotalSpent",
+		MIN(o."CreatedAt") AS "FirstOrder",
+		MAX(o."CreatedAt") AS "LastOrder"
+	FROM "Customers" c
+	JOIN "Orders" o ON o."CustomerID" = c."ID"
+	JOIN "ItemQuantities" iq ON iq."OrderID" = o."ID"
+	WHERE o."Status" IN ('Paid', 'Shipped', 'Delivered')
+	GROUP BY c."ID", c."Name"
 )
-SELECT
-    rc."RecipeID",
-    rc."RecipeName",
-    t."Name" AS "TasteName",
-    rc."TotalCost",
-    RANK() OVER (
-        PARTITION BY t."ID"
-        ORDER BY rc."TotalCost" ASC
-    ) AS "RankInTaste",
-    ROUND(
-        rc."TotalCost" - AVG(rc."TotalCost") OVER (PARTITION BY t."ID"),
-        2
-    ) AS "DiffFromTasteAvg"
-FROM recipe_costs rc
-JOIN "RecipeTastes" rt ON rt."RecipeID" = rc."RecipeID"
-JOIN "Tastes" t ON t."ID" = rt."TasteID"
-ORDER BY t."Name" ASC, "RankInTaste" ASC, rc."RecipeName" ASC;
+SELECT 
+	customer_stats."ID", 
+	customer_stats."Name", 
+	"OrderCount", 
+	"TotalSpent", 
+	"FirstOrder", 
+	"LastOrder",
+	ROUND("TotalSpent" / "OrderCount", 2) AS "AverageOrderValue",
+	RANK() OVER (ORDER BY "TotalSpent" DESC) AS "Rank",
+	Case
+		WHEN "OrderCount" >= 10 THEN 'V.I.P.'
+		WHEN "OrderCount" >= 5 THEN 'Special'
+		WHEN "OrderCount" >= 2 THEN 'Intermediate'
+		ELSE 'Newbie'
+	END AS "CustomerTier"
+FROM customer_stats
+ORDER BY "Rank", customer_stats."ID"
 ```
 
 ### Пояснення та обмеження
@@ -190,17 +187,21 @@ ORDER BY "TotalSpent" DESC
 - Сума за клієнтом це `SUM(Quantity × UnitPrice)` по всіх його позиціях.
 - Середній чек це сума, поділена на кількість замовлень. Ділення на нуль неможливе, бо клієнт потрапляє в CTE лише через замовлення.
 - Рівень клієнта визначає `CASE` за кількістю замовлень (пороги записані від найвищого до найнижчого). Пороги підібрані під обсяг демо-даних.
-- Результат відсортований за сумою витрат за спаданням.
+- `RANK() OVER (ORDER BY "TotalSpent" DESC)` дає клієнтам місце за сумою витрат. Клієнти з однаковою сумою мають однаковий ранг, а наступний номер пропускається (1, 2, 2, 4). Результат відсортований за рангом, а за рівності за `ID`.
 
 ### Приклад виводу
 
-Результат запиту на даних інтеграційного тесту `CustomerValueTests`: один клієнт, два оплачені замовлення (3 пачки і 1 пачка інгредієнта з ціною пачки 200) і одне неоплачене замовлення на 5 пачок, яке до розрахунку не входить. Стовпці `FirstOrder` і `LastOrder` у прикладі пропущено, бо це час створення замовлень.
+### Приклад виводу
 
-| ID | Name | OrdersCount | TotalSpent | AverageOrderValue | CustomerTier |
-| --- | --- | --- | --- | --- | --- |
-| 1 | Mattew | 2 | 800.00 | 400.00 | Intermediate |
+Результат запиту на даних тесту `GetCustomerValue_RanksCustomersBySpent_TiesShareRank`: три клієнти, у кожного по одному оплаченому замовленню з інгредієнта з ціною пачки 200. Anna купила 5 пачок, Mattew і Oleh по 3. Стовпці `FirstOrder` і `LastOrder` пропущено, бо це час створення замовлень.
 
-Перевірка вручну: (3 × 200) + (1 × 200) = 800; 800 / 2 = 400; два замовлення потрапляють у рівень `Intermediate` (поріг 2).
+| ID | Name | OrderCount | TotalSpent | AverageOrderValue | Rank | CustomerTier |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2 | Anna | 1 | 1000.00 | 1000.00 | 1 | Newbie |
+| 1 | Mattew | 1 | 600.00 | 600.00 | 2 | Newbie |
+| 3 | Oleh | 1 | 600.00 | 600.00 | 2 | Newbie |
+
+Перевірка вручну: 5 × 200 = 1000, 3 × 200 = 600. Mattew і Oleh витратили порівну, тому обидва мають ранг 2.
 
 ### Обмеження
 
