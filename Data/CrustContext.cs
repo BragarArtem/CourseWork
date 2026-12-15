@@ -30,6 +30,13 @@ public class CrustContext : DbContext
     {
         base.OnModelCreating(modelBuilder);
         modelBuilder.Entity<Ingredient>()
+            .HasIndex(ing => ing.CategoryID)
+            .HasFilter("\"DeletedAt\" IS NULL");
+        modelBuilder.Entity<Ingredient>()
+           .HasIndex(ing => ing.Name)
+           .IsUnique()
+           .HasFilter("\"DeletedAt\" IS NULL");
+        modelBuilder.Entity<Ingredient>()
             .Property(ing => ing.PackSize)
             .HasPrecision(8, 3);
         modelBuilder.Entity<Ingredient>()
@@ -56,5 +63,9 @@ public class CrustContext : DbContext
             .OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<ItemQuantity>()
             .ToTable(o => o.HasCheckConstraint("CK_ItemQuantity_Positive", "\"Quantity\" > 0"));
+        modelBuilder.Entity<Ingredient>()
+            .ToTable(t => t.HasCheckConstraint("CK_Ingredient_Price_NonNegative", "\"Price\" >= 0"));
+        modelBuilder.Entity<Ingredient>()
+            .ToTable(p => p.HasCheckConstraint("CK_Ingredient_PackSize_Positive", "\"PackSize\" > 0"));
     }
 }

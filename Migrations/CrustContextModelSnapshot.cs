@@ -107,11 +107,21 @@ namespace CriticalCrust.Migrations
 
                     b.HasKey("ID");
 
-                    b.HasIndex("CategoryID");
+                    b.HasIndex("CategoryID")
+                        .HasFilter("\"DeletedAt\" IS NULL");
+
+                    b.HasIndex("Name")
+                        .IsUnique()
+                        .HasFilter("\"DeletedAt\" IS NULL");
 
                     b.HasIndex("UnitID");
 
-                    b.ToTable("Ingredients");
+                    b.ToTable("Ingredients", t =>
+                        {
+                            t.HasCheckConstraint("CK_Ingredient_PackSize_Positive", "\"PackSize\" > 0");
+
+                            t.HasCheckConstraint("CK_Ingredient_Price_NonNegative", "\"Price\" >= 0");
+                        });
                 });
 
             modelBuilder.Entity("ItemQuantity", b =>
