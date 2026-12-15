@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 public class SchemaConstraintTests : IClassFixture<DbFixture>
 {
     private readonly DbFixture _fixture;
@@ -64,5 +65,19 @@ public class SchemaConstraintTests : IClassFixture<DbFixture>
         deleteDb.Customers.Remove(deleteDb.Customers.Single());
 
         Assert.Throws<DbUpdateException>(() => deleteDb.SaveChanges());
+    }
+    [Fact]
+    public void Order_InvalidStatus_ViolatesCheck()
+    {
+        using var db = _fixture.CreateContext();
+        db.Customers.Add(new Customer { Name = "Test" });
+        db.SaveChanges();
+        int customerId = db.Customers.Single().ID;
+
+        var ex = Assert.Throws<PostgresException>(() => db.Database.ExecuteSql(
+            $"INSERT INTO \"Orders\" (\"CustomerID\", \"CreatedAt\", \"Status\") VALUES ({customerId}, {DateTimeOffset.UtcNow}, {"Bogus"})"));
+
+        Assert.Equal("23514", ex.SqlState);
+        Assert.Equal("CK_Order_Status", ex.ConstraintName);
     }
 }

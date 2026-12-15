@@ -174,9 +174,13 @@ namespace CriticalCrust.Migrations
 
                     b.HasKey("ID");
 
-                    b.HasIndex("CustomerID");
+                    b.HasIndex("CustomerID", "CreatedAt")
+                        .HasDatabaseName("IX_Orders_CustomerID_CreatedAt");
 
-                    b.ToTable("Orders");
+                    b.ToTable("Orders", t =>
+                        {
+                            t.HasCheckConstraint("CK_Order_Status", "\"Status\" IN ('Created','Processing','Paid','Shipped','Delivered','Rejected')");
+                        });
                 });
 
             modelBuilder.Entity("Recipe", b =>

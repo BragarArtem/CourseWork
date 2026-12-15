@@ -50,10 +50,8 @@ public class CrustContext : DbContext
     {
         base.OnModelCreating(modelBuilder);
 
-        // Підключення окремих конфігурацій сутностей (IEntityTypeConfiguration<T>)
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(CrustContext).Assembly);
 
-        // Існуючі конфігурації ролей A та B
         modelBuilder.Entity<Ingredient>()
             .Property(ing => ing.PackSize)
             .HasPrecision(8, 3);
@@ -78,5 +76,11 @@ public class CrustContext : DbContext
             .OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<ItemQuantity>()
             .ToTable(o => o.HasCheckConstraint("CK_ItemQuantity_Positive", "\"Quantity\" > 0"));
+        modelBuilder.Entity<Order>()
+            .HasIndex(o => new { o.CustomerID, o.CreatedAt })
+            .HasDatabaseName("IX_Orders_CustomerID_CreatedAt");
+        var allowedStatuses = string.Join(",", Enum.GetNames<OrderStatus>().Select(n => $"'{n}'"));
+        modelBuilder.Entity<Order>()
+            .ToTable(t => t.HasCheckConstraint("CK_Order_Status", $"\"Status\" IN ({allowedStatuses})"));
     }
 }
