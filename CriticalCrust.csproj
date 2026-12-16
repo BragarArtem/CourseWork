@@ -16,6 +16,7 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.16" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4 " />
     <None Update="Sql\CustomerValue.sql" CopyToOutputDirectory="PreserveNewest" />
+	<None Update="Sql\TopIngredientsByMonth.sql" CopyToOutputDirectory="PreserveNewest" />
     <Compile Remove="test/**" />
   </ItemGroup>
 

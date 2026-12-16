@@ -283,4 +283,12 @@ public class IngredientService
          .OrderBy(i => i.Name)
          .ToList();
     }
+    public List<TopIngredientRow> GetTopIngredientsByMonth()
+    {
+        string pathToSQL = Path.Combine(AppContext.BaseDirectory, "Sql", "TopIngredientsByMonth.sql");
+        string sql = File.ReadAllText(pathToSQL);
+        return _db.Database
+            .SqlQueryRaw<TopIngredientRow>(sql)
+            .ToList();
+    }
 }
