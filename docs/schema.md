@@ -4,6 +4,8 @@
 
 ## Діаграма сутність-зв'язок (ERD)
 
+![ERD](erd.png)
+
 ```mermaid
 erDiagram
     Customers ||--o{ Orders : places
