@@ -18,6 +18,7 @@ SELECT
 	"FirstOrder", 
 	"LastOrder",
 	ROUND("TotalSpent" / "OrderCount", 2) AS "AverageOrderValue",
+	RANK() OVER (ORDER BY "TotalSpent" DESC) AS "Rank",
 	Case
 		WHEN "OrderCount" >= 10 THEN 'V.I.P.'
 		WHEN "OrderCount" >= 5 THEN 'Special'
@@ -25,4 +26,4 @@ SELECT
 		ELSE 'Newbie'
 	END AS "CustomerTier"
 FROM customer_stats
-ORDER BY "TotalSpent" DESC
+ORDER BY "Rank", customer_stats."ID"
