@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\CriticalCrust.csproj" />
+    <None Update="Sql\RecipeCostAnalytics.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>
