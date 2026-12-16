@@ -46,6 +46,7 @@ public class IngredientService
         categoryName = categoryName.Trim();
         unitName = unitName.Trim();
 
+
         using var tx = _db.Database.BeginTransaction();
 
         try
@@ -240,5 +241,46 @@ public class IngredientService
             tx.Rollback();
             throw;
         }
+    }
+    public List<Ingredient> GetIngredientsByCategory(int categoryID, int page, int pageSize)
+    {
+        if (page < 1)
+        {
+            throw new ValidationException(nameof(page), "Page must be at least 1.");
+        }
+
+        if (pageSize < 1 || pageSize > 100)
+        {
+            throw new ValidationException(nameof(pageSize), "Page size must be between 1 and 100.");
+        }
+
+        return _db.Ingredients
+       .AsNoTracking() // вимикає відстеження, короче це {get;} 
+       .Where(i => i.CategoryID == categoryID)
+       .OrderByDescending(i => i.Price)
+       .ThenBy(i => i.ID)
+       .Skip((page - 1) * pageSize)
+       .Take(pageSize)
+       .ToList();
+    }
+    public List<Ingredient> SearchIngredientsByName(string searchText)
+    {
+        if (string.IsNullOrWhiteSpace(searchText))
+        {
+            throw new ValidationException(nameof(searchText), "Text must not be empty.");
+        }
+
+        var escaped = searchText
+       .Replace("\\", "\\\\")
+       .Replace("%", "\\%")
+       .Replace("_", "\\_");
+
+        var pattern = $"%{escaped}%";
+
+         return _db.Ingredients
+         .AsNoTracking()
+         .Where(i => EF.Functions.ILike(i.Name, pattern, "\\"))
+         .OrderBy(i => i.Name)
+         .ToList();
     }
 }
