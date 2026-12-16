@@ -67,8 +67,61 @@ ORDER BY "Rank", customer_stats."ID"
 
 ### SQL
 > **Примітка для Ролі B:** вставте фінальний SQL-запит із вашого коду (використовує `DATE_TRUNC('month', "CreatedAt")`, `HAVING`, `ROW_NUMBER() OVER (PARTITION BY ...)`), опис обмеження щодо поточної ціни інгредієнта та таблицю реального виводу після запуску на `demo/seed.sql`.
+```sql
+WITH monthly AS (
+    SELECT
+        c."ID" AS "CategoryID",
+        c."Name" AS "CategoryName",
+        i."ID" AS "IngredientID",
+        i."Name" AS "IngredientName",
+        DATE_TRUNC('month', o."CreatedAt") AS "Month",
+        SUM(iq."Quantity") AS "PacksOrdered",
+        SUM(iq."Quantity" * i."Price") AS "Revenue"
+    FROM "ItemQuantities" iq
+    JOIN "Orders" o ON o."ID" = iq."OrderID"
+    JOIN "Ingredients" i ON i."ID" = iq."IngredientID"
+    JOIN "Categories" c ON c."ID" = i."CategoryID"
+    GROUP BY c."ID", c."Name", i."ID", i."Name", DATE_TRUNC('month', o."CreatedAt")
+    HAVING SUM(iq."Quantity") >= 2
+),
+ranked AS (
+    SELECT *,
+        ROW_NUMBER() OVER (
+            PARTITION BY "CategoryID", "Month"
+            ORDER BY "PacksOrdered" DESC, "IngredientID"
+        ) AS "Rank"
+    FROM monthly
+)
+SELECT * FROM ranked WHERE "Rank" <= 3
+ORDER BY "CategoryName", "Month", "Rank";
+```
+### Пояснення
+- CTE `monthly` об'єднує `ItemQuantities`, `Orders`, `Ingredients` та `Categories` і групує за категорією, інгредієнтом і місяцем (`DATE_TRUNC('month', "CreatedAt")`), рахуючи `SUM` пачок і виручки.
+- `HAVING` відсікає випадкові малі значення: у результат потрапляють лише інгредієнти, яких замовлено не менше двох пачок за місяць.
+- CTE `ranked` додає `ROW_NUMBER() OVER (PARTITION BY "CategoryID", "Month" ORDER BY "PacksOrdered" DESC, "IngredientID")`, тож нумерація починається заново для кожної пари «категорія, місяць». Другий ключ сортування робить порядок стабільним при однакових кількостях.
+- Фінальний `SELECT` залишає перші три позиції (`"Rank" <= 3`).
+- У коді запит виконується через `Database.SqlQueryRaw<TopIngredientRow>(sql)`, без конкатенації рядків.
 
----
+### Обмеження
+Виручка рахується за **поточною ціною** інгредієнта (`Ingredients.Price`), а не за ціною на момент замовлення. Якщо ціна змінювалась, виручка за минулі місяці відрізнятиметься від фактичної. Також запит не відрізняє статуси замовлень: враховуються всі.
+
+### Приклад виводу на демо-даних (`demo/seed.sql`)
+Категорія «Сири», усі місяці (повний результат містить усі п'ять категорій).
+
+| CategoryName | Month | IngredientName | PacksOrdered | Revenue | Rank |
+|---|---|---|---:|---:|---:|
+| Сири | 2026-09 | Моцарела для піци | 7 | 2030.00 | 1 |
+| Сири | 2026-09 | Пармезан витриманий | 2 | 960.00 | 2 |
+| Сири | 2026-09 | Горгонзола | 2 | 720.00 | 3 |
+| Сири | 2026-10 | Моцарела для піци | 10 | 2900.00 | 1 |
+| Сири | 2026-10 | Пармезан витриманий | 3 | 1440.00 | 2 |
+| Сири | 2026-10 | Горгонзола | 2 | 720.00 | 3 |
+| Сири | 2026-11 | Моцарела для піци | 19 | 5510.00 | 1 |
+| Сири | 2026-11 | Горгонзола | 3 | 1080.00 | 2 |
+| Сири | 2026-11 | Чедер червоний | 3 | 780.00 | 3 |
+| Сири | 2026-12 | Моцарела для піци | 17 | 4930.00 | 1 |
+| Сири | 2026-12 | Пармезан витриманий | 6 | 2880.00 | 2 |
+| Сири | 2026-12 | Чедер червоний | 2 | 520.00 | 3 |
 
 ## 3. Собівартість рецептів та рейтинг у межах смаку (Роль C — C5)
 
