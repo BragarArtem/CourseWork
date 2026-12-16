@@ -60,6 +60,7 @@ erDiagram
         int ID PK
         text Name
         text Description
+        int Version "лічильник версії"
     }
     RecipeItemQuantities {
         int ID PK
